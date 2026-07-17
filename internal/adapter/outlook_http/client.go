@@ -33,7 +33,7 @@ func (o *OutlookClient) ListEvents(ctx context.Context, start time.Time, end tim
 
 	// Query can't simply be encoded with the url package for example, microsoft also uses its own encoding here.
 	// Otherwise this always ends in a 500 return code, see also https://stackoverflow.com/a/62770941
-	query := "?startDateTime=" + startDate + "&endDateTime=" + endDate + "&$expand=extensions($filter=Id%20eq%20'inovex.calendarsync.meta')"
+	query := "?startDateTime=" + startDate + "&endDateTime=" + endDate + "&$top=250&$expand=extensions($filter=Id%20eq%20'inovex.calendarsync.meta')"
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, baseUrl+"/me/calendars/"+o.CalendarID+"/CalendarView"+query, nil)
 	if err != nil {
