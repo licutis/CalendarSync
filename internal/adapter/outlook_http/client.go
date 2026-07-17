@@ -49,14 +49,14 @@ func (o *OutlookClient) ListEvents(ctx context.Context, start time.Time, end tim
 		return nil, err
 	}
 
-	if resp.StatusCode != http.StatusOK {
-		return nil, err
-	}
-
 	body, _ := io.ReadAll(resp.Body)
 	err = resp.Body.Close()
 	if err != nil {
 		return nil, err
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("status code at event list was not 200, response: %v", string(body))
 	}
 
 	var eventList EventList
@@ -76,6 +76,10 @@ func (o *OutlookClient) ListEvents(ctx context.Context, start time.Time, end tim
 		err = resp.Body.Close()
 		if err != nil {
 			return nil, err
+		}
+
+		if resp.StatusCode != http.StatusOK {
+			return nil, fmt.Errorf("status code at event list pagination was not 200, response: %v", string(body))
 		}
 
 		var nextList EventList
@@ -184,11 +188,24 @@ func (o *OutlookClient) DeleteEvent(ctx context.Context, event models.Event) err
 	if err != nil {
 		return err
 	}
-	_, err = o.Client.Do(req)
+	resp, err := o.Client.Do(req)
 	if err != nil {
 		return err
 	}
+	defer func() {
+		err = resp.Body.Close()
+		if err != nil {
+			log.Fatal(err)
+		}
+	}()
 
+	if resp.StatusCode != http.StatusNoContent && resp.StatusCode != http.StatusNotFound {
+		body, err := io.ReadAll(resp.Body)
+		if err != nil {
+			return err
+		}
+		return fmt.Errorf("status code at event deletion was not 204, response: %v", string(body))
+	}
 	return nil
 }
 
